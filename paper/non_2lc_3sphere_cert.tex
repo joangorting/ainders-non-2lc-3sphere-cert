@@ -1,0 +1,424 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\setlength{\emergencystretch}{1.8em}
+\newcommand{\code}[1]{\texttt{\footnotesize #1}}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\lk}{\operatorname{lk}}
+\newcommand{\st}{\operatorname{st}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\mrank}{\operatorname{mrank}}
+\newcommand{\Col}{\operatorname{Col}}
+\newcommand{\Hom}{\operatorname{Hom}}
+
+\title{\textbf{Explicit Machine-Checked Non-2-LC Triangulated 3-Spheres via Meridional-Rank and Combinatorial $\F_3$ Link-Distance Obstructions}}
+
+\author{
+  Anders Houlberg\thanks{Ainders Math Lab, Copenhagen, Denmark. Email: \texttt{anders@ainders.dk}. ORCID: \href{https://orcid.org/0009-0001-5943-3957}{0009-0001-5943-3957}.}
+}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A closed triangulated $3$-manifold is $2$-locally constructible ($2$-LC, or Mogami) if it can be assembled from a dual spanning tree of tetrahedra by successively gluing pairs of boundary triangles that already share at least one vertex in the current quotient. Whether every triangulated $3$-sphere satisfies this assembly rule has been open since Mogami~(1995) and remained unresolved in Durhuus--Pavelka~(2026). We resolve this question in the negative by establishing a universal link-distance obstruction and certifying explicit counterexamples.
+
+First, extending the $1$-LC knot-complexity obstruction of Lickorish~(1991) and Benedetti--Ziegler~(2011) to $2$-LC triangulations, we prove that for any $2$-LC triangulated $3$-sphere $S$ and any embedded polygonal link $L \subset S^{(1)}$, the fundamental-group rank and meridional rank of $S \setminus L$ are bounded above by the sum of shortest-path vertex-link distances across $L$: $\rank \pi_1(S \setminus L) \le \mrank(L) \le \sum_{v \in V(L)} \dist_{\lk_S(v)}(v^-, v^+)$. Second, we give an elementary linear-algebraic proof over $\F_3$ yielding a finite combinatorial certificate of non-$2$-LC-ness whose unconditional soundness requires neither van Kampen's theorem nor the Jordan curve theorem. Third, we present and machine-check two explicit non-$2$-LC triangulated $3$-spheres: a compact witness $S_{27,258}$ with $27$ vertices, $258$ tetrahedra, link-distance budget $6$, and $\F_3$-coloring dimension $7 > 6$ (establishing the upper bound $\le 27$ vertices and $\le 258$ tetrahedra on the smallest non-$2$-LC triangulated $3$-sphere), and a high-margin witness $S_{57,576}$ with $57$ vertices, $576$ tetrahedra, budget $6$, and $\F_3$-coloring dimension $10 > 6$. Both reduce to $\partial\Delta^4$ via exact simplicial Pachner flips ($265$ and $505$ moves, respectively, with zero $1$-$4$ moves). Fourth, using an explicit $12$-vertex, $27$-tetrahedron simplicial solid torus $C_3 \times D$ with full boundary subcomplex and core link distances $(2,2,2)$, we show that every tame knot $K \subset S^3$ with $\rank \pi_1(S^3 \setminus K) \ge 7$ yields a non-$2$-LC triangulated $3$-sphere, producing an infinite family. Finally, we prove that fixed-tree greedy closure is reachable, confluent, and exact for deciding $2$-LC completion from a prescribed dual spanning tree, while exhibiting an explicit $10$-vertex, $24$-tetrahedron $3$-sphere ($C_4 * C_6$) on which one spanning tree stalls at $23/48$ glued triangles whereas another completes all $48/48$ triangles legally.
+
+The finite-certificate $\F_3$ obstruction theorem, both witness certificates with tetrahedra-derived dual graphs and Pachner reductions to $\partial\Delta^4$, the combinatorial properties of the $12$-vertex solid torus, fixed-tree greedy confluence and exact completion equivalence, and the $C_4 * C_6$ tree-dependence separation are formally verified in a zero-dependency Lean~4.36.0 library checked by three independent proof kernels across four runs (\texttt{lake}, \texttt{leanchecker}, \code{nanoda\_\allowbreak{}bin}, and \code{con-ron}), corroborated by independent zero-float C++17 and Python verifiers with Lean-evaluated constant synchronization.
+\end{abstract}
+
+\section{Introduction}
+
+Understanding how rapidly the number of distinct triangulations of the $3$-sphere grows with the number of tetrahedra $N$ is a foundational problem at the interface of combinatorial topology and three-dimensional quantum gravity. While the total number of triangulated $3$-spheres on $N$ tetrahedra is conjectured to grow exponentially in $N$, proving an exponential upper bound remains open. Motivated by dynamical triangulations, Durhuus and J\'onsson~\cite{DurhuusJonsson1995} introduced locally constructible (LC) triangulations and showed that they are exponentially bounded in $N$. Shortly thereafter, Mogami~\cite{Mogami1995} introduced a broader local assembly rule for $3$-dimensional simplicial complexes, proved an exponential upper bound for the resulting class, and proposed as a weaker conjecture~\cite[p.~161]{Mogami1995} that all triangulated $3$-spheres lie in it. Benedetti~\cite{Benedetti2017} formalized Mogami's rule in terms of successive triangle identifications on a tree of tetrahedra, reviewed Mogami's exponential bound, characterized Mogami manifolds via nuclei, constructed non-Mogami $3$-balls, and proved that every Mogami pseudomanifold is simply connected (excluding all closed non-simply-connected $3$-manifolds).
+
+Benedetti and Pavelka~\cite{BenedettiPavelka2024} placed locally constructible and Mogami triangulations into a unified $t$-LC hierarchy for $d$-dimensional pseudomanifolds: starting from a tree of $d$-simplices glued along facets, one iteratively identifies pairs of boundary $(d-1)$-simplices whose intersection in the current quotient has dimension at least $d - 1 - t$. In dimension $d = 3$, the $1$-LC class coincides with Durhuus--J\'onsson locally constructible triangulations~\cite{DurhuusJonsson1995} (gluing along a shared edge), while the $2$-LC class coincides with Benedetti's formulation of Mogami triangulations~\cite{Benedetti2017} (gluing along a nonempty intersection, i.e., at least one shared vertex). Benedetti and Pavelka~\cite{BenedettiPavelka2024} proved that $2$-LC triangulated $d$-manifolds are exponentially many for every $d \ge 3$. Subsequent applications include conditional and unconditional lower bounds for the hypergraph Tur\'an number of spheres by Newman and Pavelka~\cite{NewmanPavelka2025} and random minimum-volume triangulations of spheres by Georgakopoulos, Haslegrave, and Larsson Danielsson~\cite{Georgakopoulos2024}. We note that Georgakopoulos, Haslegrave, and Larsson Danielsson~\cite{Georgakopoulos2024} remark in passing that ``even for $d=3$ (where these are also known as Mogami spheres), not all spheres are $2$-LC~[5],'' where~[5] cites Benedetti~\cite{Benedetti2017}. However, Benedetti~\cite{Benedetti2017} constructs non-Mogami $3$-balls and proves that every Mogami pseudomanifold is simply connected (excluding closed non-simply-connected $3$-manifolds), rather than exhibiting a non-$2$-LC $3$-sphere; indeed, Durhuus and Pavelka~\cite{DurhuusPavelka2026} (November~2026) studied $3$-sphere counting via nuclei and dual polyhedra and explicitly reiterated that no non-$2$-LC triangulated $3$-sphere was known.
+
+For the narrower $1$-LC (LC) class, a direct precedent was already established by Benedetti and Ziegler~\cite{BenedettiZiegler2011}, building on Lickorish's knotted-sphere unshellability construction~\cite{Lickorish1991}: a triangulated $3$-sphere containing an $m$-edge polygonal knot $L$ cannot be LC if $\rank \pi_1(S \setminus L) > m$; Benedetti and Menara~\cite{BenedettiMenara2026} recently extended this obstruction to links and strengthened it to bridge number. Theorem~\ref{thm:meridional} below provides the exact $2$-LC analogue of the fundamental-group obstruction, in which edge-gluing is replaced by vertex-gluing and the knot edge count $m$ is replaced by the sum of shortest-path distances in the vertex links along $L$. In the $1$-LC setting, Benedetti and Lutz~\cite{BenedettiLutz2013} combined a $3$-edge triple trefoil ($\#^3 3_1$) to construct the first explicit non-LC triangulated $3$-sphere, $S_{18,125}$ ($18$ vertices, $125$ tetrahedra), and Benedetti and Menara~\cite{BenedettiMenara2026} recently obtained a smaller $17$-vertex, $105$-tetrahedron non-LC $3$-sphere $S_{17}$ via the torus knot $T(4,5)$; our compact witness $S_{27,258}$ ($27$ vertices, $258$ tetrahedra) is the $2$-LC counterpart, where core vertex-link distances $(2,2,2)$ double the knot-edge budget from $3$ to $6$.
+
+\subsection{Main Results}
+
+We resolve Mogami's question for $3$-spheres negatively by establishing a universal link-distance obstruction linking $2$-LC assembly to knot-complement complexity and certifying explicit compact, high-margin, and infinite families of non-$2$-LC triangulated $3$-spheres.
+
+\begin{theorem}[Universal Meridional-Rank Link-Distance Obstruction]\label{thm:meridional}
+Let $S$ be a $2$-LC triangulated $3$-sphere and let $L \subset S^{(1)}$ be an embedded polygonal link (a disjoint union of simple cycles in the $1$-skeleton of $S$). For each vertex $v \in V(L)$ with link neighbors $v^-, v^+ \in V(L)$, let $d(v) := \dist_{\lk_S(v)}(v^-, v^+)$ denote the combinatorial graph distance in the $1$-skeleton of the vertex link $\lk_S(v)$. Then
+\begin{equation}\label{eq:mrank-bound}
+  \rank \pi_1(S \setminus L) \;\le\; \mrank(L) \;\le\; \sum_{v \in V(L)} d(v),
+\end{equation}
+where $\mrank(L)$ denotes the meridional rank of $L$ (the minimum number of meridians generating $\pi_1(S \setminus L)$).
+\end{theorem}
+
+Theorem~\ref{thm:meridional} already shows that any triangulated $3$-sphere containing a $3$-edge knot $L$ with link distances $(2,2,2)$ and $\rank\pi_1(S \setminus L) \ge 7$ cannot be $2$-LC. To achieve unconditional machine-checked certification with zero unformalized topological hypotheses, we also establish a purely combinatorial $\F_3$ version.
+
+\begin{theorem}[Purely Combinatorial $\F_3$ Obstruction; Certificate Form Lean~4 Kernel-Checked]\label{thm:f3}
+Let $S$ be a triangulated $3$-sphere and $L \subset S^{(1)}$ an embedded polygonal link. Let $\mathcal{C}(S, L)$ denote the $\F_3$-vector space of based fixed-parity Fox $3$-colorings (equivalently, dual spanning-tree-normalized twisted $\F_3$-cocycles with meridian parity $-1$, retaining the constant-color degree of freedom). If $S$ is $2$-LC, then
+\begin{equation}\label{eq:f3-bound}
+  \dim_{\F_3} \mathcal{C}(S, L) \;\le\; \sum_{v \in V(L)} d(v).
+\end{equation}
+More generally, any finite dual complex $C$ admitting a valid purely combinatorial $\F_3$ obstruction certificate of dimension $k > B$ (Definition~\ref{def:f3-cert}) is unconditionally non-$2$-LC. This finite-certificate implication is formally kernel-checked in zero-dependency Lean~4.36.0 (\code{not\_\allowbreak{}is2LC\_\allowbreak{}of\_\allowbreak{}f3\_\allowbreak{}certificate}) using only finite pigeonhole, arbitrary-tree global gauge transport, and local corner potentials, with zero topological axioms; the general Euler-formula step turning an arbitrary triangulated $3$-sphere into such a certificate is proved analytically in Section~\ref{sec:f3-proof}.
+\end{theorem}
+
+By Przytycki's connected-sum formula for Fox $3$-colorings~\cite[Lemma~1.5(a)]{Przytycki1998}, a connected sum $\#^{m} 3_1$ of $m$ trefoil knots has $\dim_{\F_3} \mathcal{C}(S^3, \#^{m} 3_1) = m + 1$. Thus $m = 6$ trefoils embedded as a $3$-edge polygonal knot with link distances $(2,2,2)$ achieves $7 > 6$, while $m = 9$ trefoils achieves $10 > 6$.
+
+\begin{theorem}[Explicit Compact and High-Margin Non-$2$-LC Triangulated $3$-Spheres; Lean~4 Kernel-Checked]\label{thm:witnesses}
+There exist explicit triangulated $3$-spheres $S_{27,258}$ and $S_{57,576}$ that are not $2$-LC:
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item \textbf{Compact witness $S_{27,258}$:} $f$-vector $(27, 285, 516, 258)$, $\chi = 0$, orientable dual graph, all $27$ vertex links triangulated $2$-spheres, an exact $265$-move zero-$1$-$4$ simplicial Pachner reduction to $\partial\Delta^4$ ($22$ moves of type $4$-$1$, $215$ of type $3$-$2$, $28$ of type $2$-$3$), an empty $3$-cycle knot $L = [0,1,2]$ with exact vertex-link distances $(2,2,2)$ (budget $B = 6$), and $\dim_{\F_3}\mathcal{C}(S_{27,258}, L) = 7 > 6$.
+  \item \textbf{High-margin witness $S_{57,576}$:} $f$-vector $(57, 633, 1152, 576)$, $\chi = 0$, orientable dual graph, all $57$ vertex links triangulated $2$-spheres, an exact $505$-move zero-$1$-$4$ simplicial Pachner reduction to $\partial\Delta^4$ ($52$ moves of type $4$-$1$, $434$ of type $3$-$2$, $19$ of type $2$-$3$), an empty $3$-cycle knot $L = [0,1,2]$ with exact vertex-link distances $(2,2,2)$ (budget $B = 6$), and $\dim_{\F_3}\mathcal{C}(S_{57,576}, L) = 10 > 6$.
+\end{enumerate}
+For both complexes, the tetrahedra-derived dual complexes (\code{s27\_\allowbreak{}complex\_\allowbreak{}eq}, \code{s57\_\allowbreak{}complex\_\allowbreak{}eq}), simplicial $3$-manifold and $S^2$ vertex-link Boolean checks, link distances $(2,2,2)$, Pachner recognition to $\partial\Delta^4$, and unconditional non-$2$-LC-ness via $k = 7$ (resp.\ $10$) linearly independent $\F_3$ certificate vectors against budget $B = 6$ (\code{s27\_\allowbreak{}not\_\allowbreak{}is2LC}, \code{s57\_\allowbreak{}not\_\allowbreak{}is2LC}) are formally checked in Lean~4.36.0, while the C++17 and Python exact verifiers independently check the finite dual-polygon affine equations, $S_3$ holonomies, and exact $\F_3$ nullspace dimensions $7$ and $10$ (which equal $\dim_{\F_3}\mathcal{C}(S,L)$ via the dual-cell presentation of Section~\ref{sec:f3-proof}). In particular, the minimum size of a non-$2$-LC triangulated $3$-sphere is bounded above by $27$ vertices and $258$ tetrahedra; determining the exact minimum vertex or tetrahedron count remains open.
+\end{theorem}
+
+\begin{theorem}[Infinite Family via Explicit $12$-Vertex Solid Torus]\label{thm:infinite}
+There exists an explicit $12$-vertex, $27$-tetrahedron simplicial solid torus $N \cong C_3 \times D^2$ ($f$-vector $(12, 48, 63, 27)$, $18$ boundary triangles, $45$ interior triangles) whose boundary $\partial N \cong T^2$ is a full subcomplex on $\{3,\dots,11\}$ and whose triangular core $L = [0,1,2]$ has triangulated $S^2$ vertex links and exact core link distances $(2,2,2)$ (combinatorial counts, vertex coverage, boundary fullness, core $S^2$ links, and link distances kernel-checked in \code{solidTorus\_\allowbreak{}verified}; PL homeomorphism to $S^1 \times D^2$ follows from the explicit staircase triangulation of $C_3 \times (c * C_3)$). Consequently, every tame knot $K \subset S^3$ with $\rank \pi_1(S^3 \setminus K) \ge 7$ (in particular every connected sum $\#^{m} 3_1$ with $m \ge 6$, since its $3^{m+1}$ based fixed-parity Fox $3$-colorings force $\rank \pi_1(S^3 \setminus \#^{m} 3_1) \ge m + 1 \ge 7$ by the first paragraph of Section~\ref{sec:f3-proof}) admits a PL triangulation of $S^3$ containing $K$ as a $3$-edge subcomplex that is not $2$-LC.
+\end{theorem}
+
+Finally, because algorithmic tests of $2$-LC-ness often fix an initial dual spanning tree and apply legal gluings greedily, we clarify the exact boundary between fixed-tree decidability and global $2$-LC recognition. In the $1$-LC setting, Benedetti~\cite{Benedetti2017} introduced ``extensively LC'' triangulations (those completing from \emph{every} dual spanning tree) and pointed out an $8$-vertex $3$-sphere that is LC but not extensively LC; Theorem~\ref{thm:tree}(b) establishes the corresponding $2$-LC tree-dependence separation on $C_4 * C_6$.
+
+\begin{theorem}[Fixed-Tree Greedy Confluence and Global Tree-Dependence; Lean~4 Kernel-Checked]\label{thm:tree}
+\leavevmode
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item For any finite dual complex $C$ and any fixed dual spanning tree $T$, legal $2$-LC gluings are monotone under set inclusion; hence iterated greedy closure computes the unique maximal reachable glued-edge set from $T$ (\code{greedyClosure\_\allowbreak{}reachable}, \code{greedyClosure\_\allowbreak{}closed}, \code{greedyClosure\_\allowbreak{}maximal}), and $T$ admits a completing legal $2$-LC gluing sequence if and only if its greedy closure contains all dual edges (\code{tree\_\allowbreak{}completes\_\allowbreak{}iff\_\allowbreak{}greedyClosure\_\allowbreak{}full}).
+  \item Failure of greedy closure for one dual spanning tree does not imply non-$2$-LC-ness globally: on the $10$-vertex, $24$-tetrahedron, $48$-triangle simplicial $3$-sphere $C_4 * C_6$ (with dual graph derived directly from its tetrahedra, $S^2$ vertex links checked in \code{c4c6\_\allowbreak{}manifold\_\allowbreak{}s2\_\allowbreak{}links}, and an $11$-move zero-$1$-$4$ Pachner reduction to $\partial\Delta^4$ in \code{c4c6\_\allowbreak{}is\_\allowbreak{}pl\_\allowbreak{}3sphere}), the alternating Hamiltonian-path spanning tree is a valid spanning tree (\code{badTree\_\allowbreak{}is\_\allowbreak{}spanning\_\allowbreak{}tree}) admitting zero legal moves outside itself ($23/48$ stuck; \code{badTree\_\allowbreak{}cannot\_\allowbreak{}complete\_\allowbreak{}2LC}), whereas the row-path spanning tree completes all $48/48$ triangles legally, proving $C_4 * C_6$ is $2$-LC (\code{c4c6\_\allowbreak{}is2LC}).
+\end{enumerate}
+\end{theorem}
+
+\section{Exact Combinatorial Model of \texorpdfstring{$2$-LC}{2-LC} Assembly}
+
+Let $S$ be a finite, pure, closed $3$-dimensional simplicial complex whose dual graph $\Gamma = (V(\Gamma), E(\Gamma))$ has one vertex per tetrahedron $T \in S$ and one edge $e = (T_1, T_2)$ per triangle $\Delta(e) = \{a,b,c\}$ shared by $T_1$ and $T_2$. Following Benedetti~\cite[Definitions~6--7]{Benedetti2017} and Benedetti--Pavelka~\cite[Definition~2.1]{BenedettiPavelka2024} (Definition~1 in the preprint), a $2$-LC (Mogami) construction of $S$ begins with a dual spanning tree $T_0 \subset E(\Gamma)$ forming an initial simplicial $3$-ball $P_0$, and successively chooses unglued dual edges $e_1, e_2, \dots, e_m$ (with $m = |E(\Gamma)| - |T_0|$) such that immediately before gluing $e_i$, the two boundary copies $\Delta(e_i)^+, \Delta(e_i)^- \subset \partial P_{i-1}$ have nonempty intersection in the current simplicial regular CW pseudomanifold $P_{i-1}$.
+
+Note that intermediate spaces $P_i$ need not be simplicial complexes or manifolds: boundary pinching and distinct triangles sharing multiple edges are permitted in simplicial regular CW pseudomanifolds~\cite{Benedetti2017}. Crucially, legality is evaluated in the \emph{current quotient $P_{i-1}$}, not in the final sphere $S$. The following exact combinatorial characterization eliminates any ambiguity caused by boundary pinches.
+
+\begin{definition}[Restricted Vertex Dual Graph]
+For any subset $A \subseteq E(\Gamma)$ of currently glued dual edges and any vertex $v \in V(S)$, define the \emph{restricted dual graph} $G_A(v)$ to be the graph whose vertex set is the set of tetrahedra of $S$ containing $v$ and whose edge set consists of all $e \in A$ with $v \in \Delta(e)$.
+\end{definition}
+
+\begin{lemma}[Corner-Equivalence Characterization]\label{lem:corner-equiv}
+Let $A \subseteq E(\Gamma)$ be the set of already-glued dual edges forming the current quotient $P_A$, and let $e = (T_1, T_2) \in E(\Gamma) \setminus A$ be an unglued triangle containing vertex $v \in \Delta(e)$. Then the two copies of the $v$-corner of $\Delta(e)$ are already identified in $P_A$ if and only if $T_1$ and $T_2$ belong to the same connected component of $G_A(v)$.
+\end{lemma}
+
+\begin{proof}
+Start with disjoint closed tetrahedra and label each tetrahedron corner by its eventual vertex in $S$. Since the target complex $S$ is simplicial, every face identification between two copies of a triangle $\Delta(f)$ must match corners carrying the same final vertex label. Each glued edge $f \in A$ with $v \in \Delta(f)$ therefore generates a single identification between the two $v$-corners of its incident tetrahedra, and no gluing of a triangle missing $v$ can touch any $v$-corner. Even if two boundary triangles meet at an edge $[v, w]$ in $S$, their copies of $[v,w]$ are identified in $P_A$ if and only if there is a chain of already-glued triangles containing $[v, w]$; every triangle in such a chain also contains $v$ and hence supplies a path in $G_A(v)$. Taking the transitive closure of the generating corner identifications yields precisely connectivity in $G_A(v)$.
+\end{proof}
+
+Lemma~\ref{lem:corner-equiv} implies that a dual edge $e = (T_1, T_2)$ is $2$-LC legal from $A$ if and only if
+\[
+  \exists\, v \in \Delta(e), \qquad T_1 \text{ and } T_2 \text{ are connected in } G_A(v).
+\]
+This exact predicate is our formal Lean~4 definition \texttt{LegalGluing} and \texttt{Is2LC} in \texttt{TwoLC.lean}. Notice also that immediately before the very last identification $e_m$, every edge $a \subset \Delta(e_m)$ has its dual cycle intact except for $e_m$ itself, so the final face identification is automatically $1$-LC (and hence $2$-LC) with no exceptional closing rule required.
+
+\begin{remark}[Historical Distinction]
+Benedetti~\cite[Remark~8]{Benedetti2017} notes that Mogami's original physics formulation~\cite{Mogami1995} involved separate edge identifications and planarity conditions, and argues that Mogami's original class and Benedetti's triangle-gluing class agree on triangulated $3$-manifolds. Our definition matches Benedetti's triangle-gluing formulation, which Benedetti--Pavelka~\cite{BenedettiPavelka2024} identify with $2$-LC in dimension $3$; accordingly, our negative resolution of Mogami's original question~\cite{Mogami1995} relies on this equivalence~\cite[Remark~8]{Benedetti2017}.
+\end{remark}
+
+\section{Proof of Theorem~\ref{thm:meridional}: Universal Meridional-Rank Bound}
+
+We now prove Theorem~\ref{thm:meridional} via a streamlined predetermined-meridian argument that incorporates all geometric precision requirements (restricted dual graphs, small geometric links, and transverse embedded dual cycles).
+
+\begin{proof}[Proof of Theorem~\ref{thm:meridional}]
+Let $S$ be a $2$-LC triangulated $3$-sphere with dual spanning tree $T_0$ and legal gluing order $e_1, \dots, e_m$, and let $A_i := T_0 \cup \{e_1, \dots, e_i\}$ for $0 \le i \le m$, with $A_m = E(\Gamma)$. For each $i$, define the open subset $U_i \subset S \setminus L$ to be the union of the open interiors of all tetrahedra of $S$ together with the open interiors of all triangles in $A_i$. Let $\Gamma_i \subset \Gamma$ denote the dual subgraph spanned by $A_i$, realized geometrically inside $U_i$ via the barycentric subdivision of $S$.
+
+\paragraph{Step 1 (Deformation retraction and small geometric links).}
+Retaining the barycentric coordinates corresponding to tetrahedra and triangles in $A_i$ and renormalizing gives a deformation retraction $U_i \simeq \Gamma_i$. In particular, $U_0 \simeq \Gamma_0$ is contractible since $T_0$ is a tree, and each step $i \to i+1$ attaches a single $1$-cell $e_{i+1}$ to a connected graph $\Gamma_i$. At the end ($i = m$), any loop in $S \setminus L$ can be placed in general position disjoint from the $1$-skeleton $S^{(1)}$ (since $1 + 1 < 3$), so the inclusion $U_m \hookrightarrow S \setminus L$ induces a surjection $\pi_1(U_m, x_0) \twoheadrightarrow \pi_1(S \setminus L, x_0)$, where $x_0$ is the barycenter of a fixed root tetrahedron $r$. Let $H_i := \operatorname{im}(\pi_1(U_i, x_0) \to \pi_1(S \setminus L, x_0))$; then $H_0 = \{1\}$ and $H_m = \pi_1(S \setminus L, x_0)$.
+
+For each vertex $v \in V(S)$, define the \emph{small geometric link} inside the open star of $v$ in barycentric coordinates:
+\[
+  \Sigma_v := \{ x \in |\st_S(v)| : \lambda_v(x) = 1/2 \}.
+\]
+Then $\Sigma_v$ is canonically PL-homeomorphic to the triangulated $2$-sphere $K_v := \lk_S(v)$. Because $L \subset S^{(1)}$ is an embedded polygonal link (a disjoint union of simple cycles), each vertex $v \in V(L)$ has exactly two link neighbors $v^-, v^+$, so
+\[
+  \Sigma_v \cap L = \begin{cases}
+    \varnothing, & v \notin V(L),\\
+    \{p_v^-, p_v^+\}, & v \in V(L),
+  \end{cases}
+\]
+with no interference from non-incident edges of $L$ that might appear in the abstract simplicial subcomplex $|\lk_S(v)|$. Moreover, $U_i \cap \Sigma_v$ consists of the open triangles of $\Sigma_v$ together with the relative interiors of the edges of $\Sigma_v$ corresponding to triangles in $A_i$ containing $v$; hence its path components deformation retract onto the connected components of the embedded dual graph $G_{A_i}(v) \subset \Sigma_v$. To identify global and local dual-graph basepoints canonically, for each tetrahedron $T \in \st_S(v)$ let $b_T \in \operatorname{int}(T)$ be its global barycenter ($\lambda_v(b_T) = 1/4$), let $b_{T,v} \in \operatorname{int}(T \cap \Sigma_v)$ be the barycenter of its local link triangle ($\lambda_v(b_{T,v}) = 1/2$), and let $\eta_{T,v} \subset \operatorname{int}(T) \subset U_0$ be the straight line segment from $b_T$ to $b_{T,v}$. For every dual edge $e = (T, T') \in E(G(v))$, the global dual edge $e \subset U_i$ (through the barycenter of $\Delta(e)$) is homotopic relative to $\{b_T, b_{T'}\}$ inside $\operatorname{int}(T \cup T' \cup \Delta(e)) \subset U_i \subset S \setminus L$ to $\eta_{T,v} \cdot e^{(v)} \cdot \eta_{T',v}^{-1}$, where $e^{(v)} \subset \Sigma_v$ is the local dual edge crossing the primal edge $\Delta(e) \cap \Sigma_v$ transversely at its midpoint. Consequently, any closed dual walk $C$ in $G_{A_{i+1}}(v)$ based at $b_{T_*}$ is homotopic in $U_{i+1} \subset S \setminus L$ relative to $b_{T_*}$ to the conjugated local loop $\eta_{T_*,v} \cdot C^{(v)} \cdot \eta_{T_*,v}^{-1}$.
+
+\paragraph{Step 2 (Predetermined meridian generating set).}
+For each $v \in V(L)$, fix a shortest primal edge path $P_v$ in the $1$-skeleton of $K_v \cong \Sigma_v$ connecting $p_v^-$ to $p_v^+$ of length $d(v) = |E(P_v)|$. Each primal edge $a \in E(P_v)$ corresponds to a dual edge $a^* \in E(G(v)) \subset E(\Gamma)$ whose local realization $a^{*(v)}$ crosses $a$ transversely at its midpoint. Choose one endpoint tetrahedron $T_a$ of $a^*$, let $\gamma_a$ be the unique path in the initial dual spanning tree $T_0 \subset \Gamma_0$ from the root $x_0 = b_r$ to $b_{T_a}$, and let $\mu_a \in \pi_1(S \setminus L, x_0)$ be the based meridian obtained by following $\gamma_a \cdot \eta_{T_a,v}$ to $b_{T_a,v}$, traversing a generator of $\pi_1(\Sigma_v \setminus \{p_v^-, p_v^+\}, b_{T_a,v}) \cong \Z$, and returning along $\eta_{T_a,v}^{-1} \cdot \gamma_a^{-1}$. Let
+\[
+  M := \bigl\langle \mu_a : v \in V(L),\; a \in E(P_v) \bigr\rangle \;\le\; \pi_1(S \setminus L, x_0).
+\]
+By construction, $M$ is generated by $\sum_{v \in V(L)} d(v)$ meridians of $L$.
+
+\paragraph{Step 3 (Induction along the $2$-LC gluing sequence).}
+We prove by induction on $i$ that $H_i \subseteq M$. The base case $i = 0$ is immediate since $H_0 = \{1\}$. Assume $H_i \subseteq M$ and consider the next legal gluing $e_{i+1} = (T, T')$. By Lemma~\ref{lem:corner-equiv}, there exist a witnessing vertex $v \in \Delta(e_{i+1})$ and an existing path $Q$ from $T$ to $T'$ in $G_{A_i}(v)$. Let $C := e_{i+1} \cdot Q^{-1}$ be the resulting closed walk in $\Gamma_{i+1}$ traversing $e_{i+1}$ exactly once, with local realization $C^{(v)}$ in $G_{A_{i+1}}(v) \subset \Sigma_v \setminus L$.
+
+Because $\Gamma_{i+1} = \Gamma_i \cup \{e_{i+1}\}$ and $\Gamma_i$ is connected, for \emph{any} vertex $T_*$ lying on $C$ and any path $p \subset \Gamma_i$ from $b_r$ to $b_{T_*}$, the based loop $p \cdot C_{T_*} \cdot p^{-1}$ (where $C_{T_*}$ is the cyclic rotation of $C$ starting at $b_{T_*}$) traverses $e_{i+1}$ exactly once and hence generates $\pi_1(\Gamma_{i+1}, x_0)$ relative to $\pi_1(\Gamma_i, x_0)$. By Step~1, $p \cdot C_{T_*} \cdot p^{-1}$ is homotopic in $S \setminus L$ relative to $x_0$ to $(p \cdot \eta_{T_*,v}) \cdot C^{(v)}_{T_*} \cdot (p \cdot \eta_{T_*,v})^{-1}$. Thus $H_{i+1}$ is generated by $H_i$ together with the image of this based loop in $\pi_1(S \setminus L, x_0)$.
+
+We distinguish two cases:
+\begin{enumerate}[label=\emph{Case \arabic*:},leftmargin=4.2em]
+  \item $C^{(v)}$ is null-homotopic in $\Sigma_v \setminus L$ (which holds automatically whenever $v \notin V(L)$, since $\Sigma_v \cong S^2$ is simply connected). Then $p \cdot C_{T_*} \cdot p^{-1}$ maps to $1 \in H_i$, so $H_{i+1} = H_i \subseteq M$.
+  \item $v \in V(L)$ and $C^{(v)}$ has nonzero winding number in $\Sigma_v \setminus \{p_v^-, p_v^+\} \simeq S^1$. Decomposing the closed walk $C^{(v)}$ in the embedded dual graph $G(v)$ into embedded simple cycles (with winding number additive), at least one embedded simple dual cycle $C' \subseteq C^{(v)}$ has nonzero winding number, hence separates $p_v^-$ from $p_v^+$ on the $2$-sphere $\Sigma_v$. Since the embedded dual graph avoids every primal vertex of $\Sigma_v$ and crosses primal edges transversely at midpoints, $C'$ must cross some primal edge $a \in E(P_v)$, so $a^*$ is traversed by $C$. Consequently, the preselected endpoint $T_a$ of $a^*$ lies on $C$ (including when $a^* = e_{i+1}$, since both endpoints of $e_{i+1}$ lie on $C$). Choosing $T_* = T_a$ and basing $C_{T_a}$ via the initial tree path $\gamma_a \subset \Gamma_0 \subseteq \Gamma_i$, the loop $\gamma_a \cdot C_{T_a} \cdot \gamma_a^{-1} \simeq (\gamma_a \cdot \eta_{T_a,v}) \cdot C^{(v)}_{T_a} \cdot (\gamma_a \cdot \eta_{T_a,v})^{-1}$ represents a power of the predetermined meridian $\mu_a \in M$. Hence $H_{i+1} = \langle H_i, [\gamma_a C_{T_a} \gamma_a^{-1}] \rangle \subseteq M$.
+\end{enumerate}
+At $i = m$ we obtain $\pi_1(S \setminus L, x_0) = H_m \subseteq M \subseteq \pi_1(S \setminus L, x_0)$, so $M = \pi_1(S \setminus L, x_0)$, establishing~\eqref{eq:mrank-bound}.
+\end{proof}
+
+\begin{remark}[Birth Counting versus Predetermined Meridians]
+An alternative proof counts ``births'' of essential components in $G_{A_i}(v)$ as $i$ increases. One must be careful not to assert that every birth strictly increases $H_i$: for $S = \partial\Delta^4$, unknot $L = \partial[0,1,2]$, and dual spanning tree $\{03, 13, 14, 24\}$ (writing $T_j$ for the tetrahedron missing vertex $j$), gluing $34$ creates essential births simultaneously at vertices $0$ and $2$ (supplying the whole group $\Z$), after which gluing $04$ creates a third essential birth at vertex $1$ without enlarging $H_i$. The predetermined-meridian proof above avoids birth bookkeeping altogether and directly bounds $\mrank(L)$.
+\end{remark}
+
+\section{Proof of Theorem~\ref{thm:f3}: Purely Combinatorial \texorpdfstring{$\F_3$}{F3} Obstruction}\label{sec:f3-proof}
+
+Let $D_3 = \F_3 \rtimes \{\pm 1\}$ be the dihedral group of order $6$, realized as affine transformations $z \mapsto sz + x$ on $\F_3$. Fix the parity homomorphism $\varepsilon : \pi_1(S \setminus L) \to \{\pm 1\}$ sending every meridian to $-1$. For any $r$-generated group $\pi$, prescribing the parity on $r$ generators leaves at most $3$ translation choices per generator, so $|\Hom_\varepsilon(\pi, D_3)| \le 3^r$ and therefore $\dim_{\F_3}\mathcal{C}(S,L) \le r$ (see~\cite[Lemma~3.10]{Przytycki1998}, where based fixed-parity colorings retain the $1$-dimensional constant-color subspace and are not quotiented by global conjugation).
+
+Remarkably, the resulting inequality $\dim_{\F_3}\mathcal{C}(S, L) \le \sum_{v \in V(L)} d(v)$ admits a completely elementary, self-contained linear-algebraic proof that uses \emph{zero} fundamental groups, \emph{zero} van Kampen, and \emph{zero} Jordan curve theorem---whose finite-certificate core is formalized directly in zero-dependency Lean~4.
+
+\subsection{From Any Triangulated \texorpdfstring{$3$-Sphere}{3-Sphere} to a Finite \texorpdfstring{$\F_3$}{F3} Certificate}
+
+Orient each dual edge $e = (T_1 \to T_2) \in E(\Gamma)$ canonically with $T_1 < T_2$. Assign signs $s_e \in \{\pm 1\}$ such that around the dual polygon $\partial a^*$ of every primal edge $a \in S^{(1)}$,
+\[
+  \prod_{e \in \partial a^*} s_e = \begin{cases} -1, & a \in E(L),\\ +1, & a \notin E(L). \end{cases}
+\]
+(Such signs exist because $H^1(S \setminus L; \F_2) \cong \F_2^{c(L)}$, where $c(L)$ is the number of components of $L$---or directly because $H_1(S; \F_2) = 0$ supplies a mod-$2$ triangular $2$-chain bounding $L$, whose dual indicator cochain has coboundary $L$---and are verified directly on each dual polygon.) A $T_{\mathrm{ref}}$-normalized twisted $\F_3$-cocycle is an assignment $x : E(\Gamma) \to \F_3$ such that $x_e = 0$ on a reference dual spanning tree $T_{\mathrm{ref}}$ and the composed affine maps $A_e(z) = s_e z + x_e$ (with $A_{\bar{e}}(z) = s_e z - s_e x_e$) have zero translation part around $\partial a^*$ for every $a \notin E(L)$.
+
+To identify this finite solution space $X$ with $\mathcal{C}(S, L) \cong \Hom_\varepsilon(\pi_1(S \setminus L), D_3)$, observe that $S \setminus L$ deformation retracts onto the complementary dual $2$-complex obtained from the dual cell decomposition of $S$ by deleting the dual $2$-cells of edges $a \in E(L)$ and the dual $3$-cells of vertices $v \in V(L)$ (equivalently, dual $3$-cells of vertices off $L$ do not alter $\pi_1$). Collapsing the rooted spanning tree $T_{\mathrm{ref}}$ to the basepoint yields a presentation of $\pi_1(S \setminus L)$ whose generators are the oriented dual edges $e \in E(\Gamma)$ (with $e = 1$ on $T_{\mathrm{ref}}$) and whose relators are precisely the dual polygon boundaries $\partial a^*$ for non-knot edges $a \notin E(L)$; the fixed-parity dihedral homomorphisms $\Hom_\varepsilon(\pi_1(S \setminus L), D_3)$ therefore correspond bijectively to $X$, matching Przytycki's based Fox $3$-coloring space~\cite[Lemma~3.10]{Przytycki1998}. (The standalone C++17 and Python verifiers directly check this finite affine and $S_3$-holonomy system; identifying its solution space with $\Hom_\varepsilon(\pi_1(S \setminus L), D_3)$ uses the dual-cell deformation retraction above.)
+
+\begin{lemma}[Local Potential Lemma]\label{lem:local-pot}
+Fix a vertex $v \in V(S)$ and let $G(v)$ be the full dual graph of the triangulated $2$-sphere $\lk_S(v)$, with $N$ vertices, $E$ edges, and $F$ faces ($N - E + F = 2$). Define the signed coboundary map $\delta_s : \F_3^N \to \F_3^E$ by $(\delta_s y)_e = y_{\mathrm{head}(e)} - s_e y_{\mathrm{tail}(e)}$. Every restriction of $x \in X$ to $G(v)$ lies in $\operatorname{im}(\delta_s)$; moreover, for $v \in V(L)$ the local potential $y_{v,\cdot} \in \F_3^N$ is unique.
+\end{lemma}
+
+\begin{proof}
+First, $\operatorname{im}(\delta_s)$ is contained in the local solution space on $G(v)$: around every unmarked face boundary $\partial a^*$, the signed differences $(\delta_s y)_e = y_{\mathrm{head}(e)} - s_e y_{\mathrm{tail}(e)}$ telescope with sign holonomy $\prod_{e \in \partial a^*} s_e = +1$ to zero translation. Each face equation around a primal edge $[v, w]$ has nonzero coefficient $\pm 1$ on every edge of its boundary. Any proper subset of the $F$ face equations is linearly independent: in any linear dependency vanishing on an omitted face, shared edges propagate zero coefficients across the connected face-adjacency graph of $\lk_S(v)$. If $v \notin V(L)$, then $F - 1$ face equations are independent, bounding the local solution dimension above by $E - (F - 1) = N - 1$; meanwhile connectedness gives $\dim\ker\delta_s \le 1$, so $\dim\operatorname{im}\delta_s \ge N - 1$, forcing equality. If $v \in V(L)$, the $F - 2$ unmarked face equations are independent, bounding the local solution dimension above by $E - (F - 2) = N$; meanwhile transporting any $y \in \ker\delta_s$ around either marked face yields $y = -y$, forcing $y = 0$ over $\F_3$, so $\ker\delta_s = 0$ and $\dim\operatorname{im}\delta_s = N$, again forcing equality and uniqueness.
+\end{proof}
+
+\begin{lemma}[Algebraic Crossing-Parity Potential]\label{lem:crossing-parity}
+For $v \in V(L)$ with shortest primal path $P_v \subset \lk_S(v)$, set $w_{v,e} := -1$ if $e$ is dual to an edge of $P_v$ and $w_{v,e} := +1$ otherwise; for $v \notin V(L)$ set all $w_{v,e} := +1$. Then $r_{v,e} := s_e w_{v,e}$ has product $+1$ around every face of $G(v)$, so there exists a nowhere-zero parallel sign potential $q_{v,T} \in \{\pm 1\}$ satisfying $q_{v,T_2} = r_{v,e} q_{v,T_1}$ on every edge $e = (T_1 \to T_2) \in E(G(v))$. Consequently, along any closed walk $W$ in $G(v)$, $\prod_{e \in W} s_e = \prod_{e \in W} w_{v,e}$.
+\end{lemma}
+
+\begin{proof}
+The edge weights $w_{v,e}$ invert parity precisely at the two endpoints $p_v^-, p_v^+$ of $P_v$, cancelling the $-1$ holonomy of $s$ at the two marked faces. Applying the unmarked case of Lemma~\ref{lem:local-pot} over $\{\pm 1\}$ (or simply spanning-tree transport on $G(v)$ with trivial face holonomy) produces $q_{v,T} \in \{\pm 1\}$ with $q_{v,T_2} = s_e w_{v,e} q_{v,T_1}$ everywhere, which telescopes around any closed walk $W$ to $\prod_{e \in W} (s_e w_{v,e}) = +1$.
+\end{proof}
+
+\paragraph{Bridge to the Finite Certificate.}
+Given any triangulated $3$-sphere $S$, embedded polygonal link $L \subset S^{(1)}$, and shortest link paths $P_v \subset \lk_S(v)$ ($v \in V(L)$) of total length $B = \sum_{v \in V(L)} d(v)$, Lemmas~\ref{lem:local-pot} and~\ref{lem:crossing-parity} assemble directly into the finite certificate data of Definition~\ref{def:f3-cert}. Fix a rooted BFS spanning tree $T_{\mathrm{ref}}$ of $\Gamma$ from tetrahedron $0$ and the parity signs $s_e \in \{\pm 1\}$. For each $v \in V(L)$ and each primal edge $a \in E(P_v)$ with dual edge $e_a \in E(G(v))$ and chosen endpoint $T_a \in e_a$, record the marked triple $(v, T_a, e_a)$; there are exactly $B$ marked triples. Lemma~\ref{lem:crossing-parity} supplies the local parallel sign potentials $q(w, t) \in \{\pm 1\}$ obeying $q(w, e.v) = q(w, e.u) \cdot s_e$ on every unmarked pair $(w, e)$. Put the linear system defining $X = \mathcal{C}(S, L)$ into reduced row-echelon form over $\F_3$; its $k = \dim_{\F_3} \mathcal{C}(S, L)$ free (non-pivot) coordinate columns identify dual edges $p_0, \dots, p_{k-1}$ (referred to as the \emph{pivot} edges of the certificate) together with the standard nullspace basis $x^{(0)}, \dots, x^{(k-1)}$ vanishing on $T_{\mathrm{ref}}$ and satisfying $x^{(j)}_{p_i} = \delta_{ij}$. Finally, for each $0 \le j < k$ and every vertex $w \in V(S)$, Lemma~\ref{lem:local-pot} produces a local corner potential $y^{(j)}(w, t) \in \F_3$ satisfying $y^{(j)}(w, e.v) - s_e y^{(j)}(w, e.u) = x^{(j)}_e$ for every dual edge $e$ with $w \in \Delta(e)$. Thus if $k > B$, the dual complex of $S$ admits a valid $\F_3$ certificate (Definition~\ref{def:f3-cert}), and the certificate theorem below forces $S$ to be non-$2$-LC; contrapositively, every $2$-LC triangulated $3$-sphere obeys~\eqref{eq:f3-bound}.
+
+\subsection{Unconditional Finite-Certificate Theorem (Formalized in Lean~4.36.0)}
+
+The Lean~4 formalization isolates the exact finite certificate data required to refute $2$-LC-ness of a dual complex $C$ without invoking Euler's formula, homology, or any topological theorem.
+
+\begin{definition}[Combinatorial $\F_3$ Non-$2$-LC Certificate]\label{def:f3-cert}
+A valid $\F_3$ certificate (\texttt{ValidF3Cert}) of budget $B$ and excess dimension $k > B$ for a dual complex $C$ with $T = |V(\Gamma)| > 0$ tetrahedra and $E = |E(\Gamma)|$ dual edges consists of:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item dual-edge signs $s : E(\Gamma) \to \{\pm 1\}$;
+  \item a rooted reference spanning tree $T_{\mathrm{ref}}$ on $V(\Gamma)$ certified by parent pointers and strictly increasing depths from root $0$;
+  \item $B$ marked triples $(v_a, T_a, e_a)$ ($0 \le a < B$) with $v_a \in \Delta(e_a)$ and $T_a$ an endpoint of $e_a$;
+  \item local parallel sign potentials $q(w, t) \in \{\pm 1\}$ satisfying $q(w, e.v) = q(w, e.u) \cdot s_e$ whenever $w \in \Delta(e)$ and $(w, e)$ is not among the marked pairs $\{(v_a, e_a)\}$;
+  \item $k$ local corner potentials $y^{(j)}(w, t) \in \F_3$ ($0 \le j < k$) whose signed differences $x^{(j)}_e := y^{(j)}(w, e.v) - s_e y^{(j)}(w, e.u)$ are independent of $w \in \Delta(e)$ and satisfy $x^{(j)}_e = 0$ for all $e \in T_{\mathrm{ref}}$;
+  \item $k$ pivot dual edges $p_0, \dots, p_{k-1}$ such that $x^{(j)}_{p_i} = \delta_{ij}$ in $\F_3$.
+\end{enumerate}
+\end{definition}
+
+\begin{proof}[Proof of Theorem~\ref{thm:f3} (Certificate Form, \code{not\_\allowbreak{}is2LC\_\allowbreak{}of\_\allowbreak{}f3\_\allowbreak{}certificate})]
+Suppose toward a contradiction that $C$ is $2$-LC, with some dual spanning tree $T_0$ and a legal gluing sequence $T_0 = A_0 \subset A_1 \subset \dots \subset A_m = E(\Gamma)$. For any coefficient vector $c \in \F_3^k$, form $x(c)_e := \sum_j c_j x^{(j)}_e$ and $y(c)_{w,t} := \sum_j c_j y^{(j)}(w,t)$. Because $T_0$ is connected and acyclic, affine transport from root $0$ along $T_0$ yields a global gauge potential $b(c) : V(\Gamma) \to \F_3$ with $b(c)_0 = 0$ and $x'(c)_e := x(c)_e + b(c)_{e.v} - s_e b(c)_{e.u} = 0$ for every $e \in T_0$ (\code{tree\_\allowbreak{}gauge\_\allowbreak{}exists}). Set $y'(c)_{w,t} := y(c)_{w,t} + b(c)_t$; then for every dual edge $e$ and every $w \in \Delta(e)$,
+\[
+  x'(c)_e = y'(c)_{w, e.v} - s_e y'(c)_{w, e.u}.
+\]
+
+Consider the map $\Psi : \F_3^k \to \F_3^B$ given by $\Psi(c)_a := y'(c)_{v_a, T_a}$. Since $k > B$ implies $3^k > 3^B$, finite pigeonhole (\code{f3\_\allowbreak{}pigeonhole}) yields distinct $c_1 \ne c_2 \in \F_3^k$ with $\Psi(c_1) = \Psi(c_2)$. Put $c^* := c_1 - c_2 \ne 0$ and $b^* := b(c_1) - b(c_2)$; by linearity, $b^*_0 = 0$, $x'(c^*, b^*)_e = 0$ on $T_0$, and $y'(c^*, b^*)_{v_a, T_a} = 0$ for every $0 \le a < B$.
+
+We prove by induction along the legal gluing sequence that $x'(c^*, b^*)_e = 0$ for all $e \in A_i$. The base case $A_0 = T_0$ holds by construction. For a legal step $e = (T_1, T_2)$ witnessed by $w \in \Delta(e)$ and an old path $Q$ in $G_{A_i}(w)$ from $T_1$ to $T_2$, every edge $f \in Q$ satisfies $x'(c^*, b^*)_f = 0$, so $y'(c^*, b^*)_{w, \cdot}$ transports purely by sign multiplication along $Q$ (\code{local\_\allowbreak{}reach\_\allowbreak{}transport}):
+\begin{itemize}[leftmargin=1.8em]
+  \item If any edge $f \in Q \cup \{e\}$ is marked at $w$, say $(w, f) = (v_a, e_a)$, then its marked endpoint $T_a$ lies on $Q$ (including when $f = e$, since $T_a \in \{T_1, T_2\}$). Since $y'(c^*, b^*)_{w, T_a} = 0$, sign transport along $Q$ forces $y'(c^*, b^*)_{w, T_1} = y'(c^*, b^*)_{w, T_2} = 0$, whence $x'(c^*, b^*)_e = 0$.
+  \item Otherwise, no edge of $Q \cup \{e\}$ is marked at $w$. By condition~(iv), $q(w, T_2) = \sigma(Q) q(w, T_1)$ and $q(w, T_2) = s_e q(w, T_1)$ where $\sigma(Q)$ is the sign product along $Q$, forcing $\sigma(Q) = s_e$. Hence $y'(c^*, b^*)_{w, T_2} = \sigma(Q) y'(c^*, b^*)_{w, T_1} = s_e y'(c^*, b^*)_{w, T_1}$, again yielding $x'(c^*, b^*)_e = 0$.
+\end{itemize}
+At the end ($A_m = E(\Gamma)$), we have $x'(c^*, b^*)_e = 0$ on \emph{every} dual edge $e \in E(\Gamma)$. On every edge $e \in T_{\mathrm{ref}}$, condition~(v) gives $x(c^*)_e = 0$, hence $b^*_{e.v} = s_e b^*_{e.u}$. Propagating from $b^*_0 = 0$ along $T_{\mathrm{ref}}$ by induction on depth (\code{b\_\allowbreak{}zero\_\allowbreak{}on\_\allowbreak{}tref}) forces $b^*_t = 0$ for every $t \in V(\Gamma)$. Substituting $b^* \equiv 0$ back into $x'(c^*, b^*) \equiv 0$ gives $x(c^*)_e = 0$ for every $e \in E(\Gamma)$. Finally, evaluating at the pivot edge $p_i$ yields $c^*_i = x(c^*)_{p_i} = 0$ for all $0 \le i < k$, contradicting $c_1 \ne c_2$.
+\end{proof}
+
+\section{Explicit Non-\texorpdfstring{$2$-LC}{2-LC} Witnesses and Infinite Family}
+
+\subsection{Explicit Compact and High-Margin Witnesses (Theorem~\ref{thm:witnesses})}
+
+The explicit triangulations were obtained by starting from triangulated $3$-spheres constructed around $6$-trefoil ($\#^6 3_1$) and $9$-trefoil ($\#^9 3_1$) $3$-edge knots with vertex-link distances $(2,2,2)$ (budget $B = 6$) and applying $(S, L)$-isotopy-preserving simplicial Pachner simplification ($4$-$1$, $3$-$2$, and bounded $2$-$3$ moves avoiding the knot edges and preserving $\dist_{\lk(v)}(v^-, v^+) = 2$ for all $v \in L$). Crucially, none of our certified theorems depend on verifying the knot isotopy types $\#^6 3_1$ or $\#^9 3_1$: the connected-sum construction is purely the provenance of the triangulations, whereas Lean~4 certifies $k = 7$ (resp.\ $10$) linearly independent certificate vectors against budget $B = 6$ (proving \code{$\neg$ Is2LC} unconditionally) directly on the frozen tetrahedra lists, while the C++17 and Python exact verifiers independently verify the finite dual-polygon affine equations, $S_3$ holonomies, and exact $\F_3$ nullspace dimensions $7$ and $10$ (matching $\dim_{\F_3}\mathcal{C}(S, L)$ via Section~\ref{sec:f3-proof}). Compared with the $18$-vertex, $125$-tetrahedron non-$1$-LC $3$-sphere $S_{18,125}$ of Benedetti and Lutz~\cite{BenedettiLutz2013} and the $17$-vertex, $105$-tetrahedron non-$1$-LC $3$-sphere $S_{17}$ of Benedetti and Menara~\cite{BenedettiMenara2026}, $S_{27,258}$ requires only $9$ (resp.\ $10$) additional vertices to defeat the strictly more permissive $2$-LC vertex-gluing rule. Renumbering cleanly with $L = [0,1,2]$ yields the two canonical witnesses summarized in Table~\ref{tab:witnesses}.
+
+\begin{table}[htbp]
+\centering
+\caption{Summary of the two machine-checked non-$2$-LC triangulated $3$-spheres (Theorem~\ref{thm:witnesses}). Both are verified as orientable simplicial $3$-manifolds with all vertex links $S^2$, PL-homeomorphic to $S^3$ via zero-$1$-$4$ simplicial Pachner flips to $\partial\Delta^4$, and unconditionally non-$2$-LC in Lean~4.36.0.}
+\label{tab:witnesses}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Witness & $f$-vector $(f_0, f_1, f_2, f_3)$ & Dists & $B$ & $\dim_{\F_3}\mathcal{C}$ & $\dim H^1_{\mathrm{tw}}$ & Pachner ($4$-$1$/$3$-$2$/$2$-$3$) & Margin \\
+\midrule
+$S_{27,258}$ & $(27, 285, 516, 258)$ & $(2,2,2)$ & $6$ & $7$ & $6$ & $265$ ($22 / 215 / 28$) & $7 > 6$ \\
+$S_{57,576}$ & $(57, 633, 1152, 576)$ & $(2,2,2)$ & $6$ & $10$ & $9$ & $505$ ($52 / 434 / 19$) & $10 > 6$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Both witnesses are independently certified at three distinct levels:
+\begin{enumerate}[label=(\arabic*),leftmargin=2em]
+  \item \emph{Exact PL $3$-sphere recognition:} Each witness reduces via a finite sequence of exact simplicial Pachner bistellar flips ($4$-$1$, $3$-$2$, $2$-$3$, enforcing both exact star structure and the simplicial non-existence condition $\tau \notin K$ at every step, with zero $1$-$4$ vertex-creation moves) directly to the $5$-tetrahedron boundary $\partial\Delta^4$.
+  \item \emph{Direct $S_3$ dihedral holonomy verification:} Both independent Layer~2 verifiers (C++17 and Python) derive the dual graph directly from the tetrahedra, verify by direct permutation multiplication in $S_3$ around every primal edge's dual cycle that all $7$ (resp.\ $10$) basis vectors map the three knot dual cycles to reflections and every non-knot dual cycle to the identity (corresponding to homomorphisms $\pi_1(S \setminus L) \to D_3$ via the dual-cell presentation of Section~\ref{sec:f3-proof}), and recompute the exact nullity $7$ (resp.\ $10$) from scratch via Gaussian elimination over $\F_3$.
+  \item \emph{Unconditional Lean~4 certification:} The definitional equality between the certified dual graph and the tetrahedra-derived dual complex \code{complexOfTets} (\code{s27\_\allowbreak{}complex\_\allowbreak{}eq}, \code{s57\_\allowbreak{}complex\_\allowbreak{}eq}), the Boolean simplicial $3$-manifold + $S^2$ vertex-link check, empty-triangle link distances $(2,2,2)$, Pachner replay to $\partial\Delta^4$, and $\F_3$ certificate check are evaluated inside the Lean~4.36.0 kernel (and re-verified by \texttt{leanchecker}, \code{nanoda\_\allowbreak{}bin}, and \code{con-ron}), yielding the axiom-pure theorems \code{s27\_\allowbreak{}not\_\allowbreak{}is2LC} and \code{s57\_\allowbreak{}not\_\allowbreak{}is2LC} stated directly on \code{complexOfTets}.
+\end{enumerate}
+
+\subsection{Explicit \texorpdfstring{$12$-Vertex}{12-Vertex} Solid Torus and Infinite Family (Theorem~\ref{thm:infinite})}
+
+\begin{proof}[Proof of Theorem~\ref{thm:infinite}]
+Construct $N = C_3 \times D$, where $D = c * C_3$ is the $4$-vertex triangulated disk with center $c$ and boundary cycle $(a_0, a_1, a_2)$. Label the $12$ vertices by $v_i := (i, c) \mapsto i \in \{0,1,2\}$ for the core $3$-cycle and $(i, a_m) \mapsto 3 + 3i + m \in \{3,\dots,11\}$ for the $9$ boundary vertices ($i, m \in \Z_3$). For each oriented circle edge $i \to j = i + 1 \pmod{3}$, let $k = i + 2 \pmod{3}$ and triangulate $\{i, j\} \times D$ using the standard staircase triangulation of $\Delta^1 \times \Delta^2$ induced by the disk vertex ordering $a_i < c < a_j < a_k$.
+
+Because adjacent slices share the disk $D$ with matching triangulations, the resulting $27$ tetrahedra form a simplicial triangulation of the solid torus $C_3 \times D \cong S^1 \times D^2$ with $f$-vector $(12, 48, 63, 27)$, $18$ boundary triangles, and $45$ interior triangles. Crucially:
+\begin{itemize}[leftmargin=1.8em]
+  \item The boundary $\partial N$ is a \emph{full subcomplex} on $\{3,\dots,11\}$: no interior edge, interior triangle, or tetrahedron has all vertices in $\{3,\dots,11\}$.
+  \item The core $L = [0,1,2]$ is an empty $3$-cycle (no triangle spans $\{0,1,2\}$ since it projects onto the full circle $C_3$), so $\dist_{\lk_N(v_i)}(v_{i-1}, v_{i+1}) \ge 2$.
+  \item For each $i \in \Z_3$, the vertex $w_i = (i, a_i)$ supplies the $2$-edge path $v_{i-1} - w_i - v_{i+1}$ in $\lk_N(v_i)$, so the core vertex-link distances are exactly $(2,2,2)$.
+\end{itemize}
+All of these combinatorial properties (counts, triangle multiplicities, boundary fullness on $\{3,\dots,11\}$, core $S^2$ vertex links, and core link distances $(2,2,2)$) are formally kernel-checked in \texttt{SolidTorus.lean} (\code{solidTorus\_\allowbreak{}verified}), while PL homeomorphism to $S^1 \times D^2$ follows directly from the explicit product staircase construction above.
+
+Now let $K \subset S^3$ be any tame knot with $\rank \pi_1(S^3 \setminus K) \ge 7$, and let $E(K) = S^3 \setminus \operatorname{int}(N(K))$ be its compact PL knot exterior, with $\partial E(K) \cong T^2$ identified PL-homeomorphically with $T_0 := \partial N$ so that the meridian of $\partial D$ maps to a meridian of $K$. We assemble $S_K$ without subdividing $T_0$ via a two-layer simplicial collar interpolation:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item By standard triangulation of compact polyhedra with a prescribed subpolyhedron~\cite[Chapter~2, Theorem~2.11 and Addendum~2.12]{RourkeSanderson1972}, triangulate $E(K)$ so that $\partial E(K)$ is a subcomplex; passing to the first barycentric subdivision of $E(K)$ if necessary ensures that $\partial E(K)$ is a full subcomplex of $E(K)$. Let $T_1$ denote the induced simplicial triangulation of $\partial E(K)$.
+  \item Let $T'$ be a common simplicial subdivision of $T_0$ and $T_1$ on $T^2$~\cite[Chapter~2, Theorem~2.14 and p.~18]{RourkeSanderson1972}, and form a two-layer PL collar $T^2 \times [0,1] = (T^2 \times [0,\tfrac{1}{2}]) \cup (T^2 \times [\tfrac{1}{2},1])$ carrying $T_0$, $T'$, and $T_1$ on levels $0$, $\tfrac{1}{2}$, and $1$, respectively. On the first layer $T^2 \times [0,\tfrac{1}{2}]$, each edge $e \in E(T_0)$ spans a convex rectangular wall $e \times [0,\tfrac{1}{2}]$ whose boundary is a simple cycle of length $\ge 4$ (the single unsubdivided bottom edge $e \times \{0\}$, the two vertical edges, and the $T'$-subdivided top path $e \times \{\tfrac{1}{2}\}$); introduce one interior vertex $c_e$ in each wall and cone over its boundary. Each triangle $\sigma \in T_0$ then spans a convex triangular prism $\sigma \times [0,\tfrac{1}{2}]$ whose boundary is a simplicial $2$-sphere (the unsubdivided bottom triangle $\sigma \times \{0\}$, the $T'$-subdivided top face $\sigma \times \{\tfrac{1}{2}\}$, and the three coned walls); introduce one interior vertex $c_\sigma$ in each prism and cone over its boundary. Because the four vertex classes $V(T_0) \times \{0\}$, $V(T') \times \{\tfrac{1}{2}\}$, $\{c_e\}$, and $\{c_\sigma\}$ are pairwise disjoint, every simplex in the resulting triangulation $W_0$ of $T^2 \times [0,\tfrac{1}{2}]$ is uniquely determined by its vertex set (so $W_0$ is genuinely simplicial with no double edges), neither $T_0 \times \{0\}$ nor $T' \times \{\tfrac{1}{2}\}$ is subdivided, and both are full subcomplexes of $W_0$. Applying the symmetric construction to $T^2 \times [\tfrac{1}{2},1]$ yields a simplicial triangulation $W_1$ with unsubdivided full boundary subcomplexes $T' \times \{\tfrac{1}{2}\}$ and $T_1 \times \{1\}$.
+  \item Since gluing two simplicial complexes along an isomorphic full subcomplex always yields a simplicial complex without unintended coincident simplices, the union $S_K := N \cup_{T_0} W_0 \cup_{T'} W_1 \cup_{T_1} E(K)$ is a genuine simplicial PL triangulation of $S^3$ containing $N$ unsubdivided.
+\end{enumerate}
+Because the core vertices $\{0,1,2\}$ lie strictly in the interior of $N$ (disjoint from $T_0$), their vertex links in $S_K$ coincide identically with $\lk_N(v_i)$, so $\sum_{i=0}^2 \dist_{\lk_{S_K}(v_i)}(v_{i-1}, v_{i+1}) = 6 < 7 \le \rank\pi_1(S_K \setminus L)$. By Theorem~\ref{thm:meridional}, $S_K$ is not $2$-LC. Taking $K = \#^{m} 3_1$ for all $m \ge 6$---which satisfies $\rank\pi_1(S^3 \setminus \#^{m} 3_1) \ge m + 1 \ge 7$ because its $3^{m+1}$ based fixed-parity Fox $3$-colorings bound the group rank from below as in the first paragraph of Section~\ref{sec:f3-proof}---yields infinitely many distinct knot types (and hence infinitely many non-$2$-LC triangulated $3$-spheres).
+\end{proof}
+
+\section{Fixed-Tree Greedy Confluence and Tree-Dependence (Theorem~\ref{thm:tree})}
+
+\begin{proof}[Proof of Theorem~\ref{thm:tree}]
+For part~(a), let $A \subseteq B \subseteq E(\Gamma)$. Every path in $G_A(w)$ remains a path in $G_B(w)$, so \texttt{LegalGluing} is monotone in the glued set (\texttt{LegalGluing.mono}). Defining the parallel greedy operator $F(A) := A \cup \{e : \text{legal from } A\}$ and iterating $|E(\Gamma)|$ times produces a set $\operatorname{GreedyClosure}(C, T)$ that is fixed under $F$ (\code{greedyClosure\_\allowbreak{}closed}) because strict growth increases $|A| \le |E(\Gamma)|$ at each step. By induction on any legal gluing sequence starting from $T$, every reachable glued set $S'$ is contained in $\operatorname{GreedyClosure}(C, T)$ (\code{greedyClosure\_\allowbreak{}maximal}). Conversely, adjoining the finite list of edges legal at each round sequentially stays legally reachable by monotonicity (\code{reachable\_\allowbreak{}insertEdges\_\allowbreak{}of\_\allowbreak{}all\_\allowbreak{}legal}), giving reachability of the full closure (\code{greedyClosure\_\allowbreak{}reachable}). Combining maximality and reachability proves that $T$ admits a completing legal $2$-LC sequence if and only if $\operatorname{GreedyClosure}(C, T)$ contains every dual edge (\code{tree\_\allowbreak{}completes\_\allowbreak{}iff\_\allowbreak{}greedyClosure\_\allowbreak{}full}).
+
+For part~(b), consider the $10$-vertex simplicial join $S = C_4 * C_6$ ($V(C_4) = \{0,1,2,3\}$, $V(C_6) = \{4,\dots,9\}$), a simplicial $3$-sphere with $24$ tetrahedra indexed by $(i, j) \in \Z_4 \times \Z_6$ whose dual graph is derived directly from its tetrahedra (\code{c4c6Complex := complexOfTets 10 c4c6Tets}), yielding the $48$-edge toroidal grid $C_4 \square C_6$. All three verification layers confirm that $C_4 * C_6$ is a closed orientable simplicial $3$-manifold with all $10$ vertex links $S^2$ (\code{c4c6\_\allowbreak{}manifold\_\allowbreak{}s2\_\allowbreak{}links}) and reduces to $\partial\Delta^4$ via an $11$-move zero-$1$-$4$ Pachner sequence ($5$ moves of type $4$-$1$, $5$ of type $3$-$2$, $1$ of type $2$-$3$; \code{c4c6\_\allowbreak{}is\_\allowbreak{}pl\_\allowbreak{}3sphere}):
+\begin{itemize}[leftmargin=1.8em]
+  \item \emph{Bad spanning tree:} Starting at $(0,0)$ and alternately incrementing the first coordinate mod~$4$ and the second coordinate mod~$6$ for $23$ steps traces a Hamiltonian path spanning all $24$ tetrahedra (\code{badTree\_\allowbreak{}is\_\allowbreak{}spanning\_\allowbreak{}tree}). For every one of the $25$ unglued dual edges $e = (T_1, T_2)$ and every vertex $w \in \Delta(e)$, the unique tree path between $T_1$ and $T_2$ leaves the star of $w$, so $T_1$ and $T_2$ lie in distinct components of $G_{T_{\mathrm{bad}}}(w)$ (\code{badTree\_\allowbreak{}no\_\allowbreak{}legal\_\allowbreak{}outside}). Hence greedy closure stalls immediately at $23/48$ glued edges and $T_{\mathrm{bad}}$ cannot be completed to a $2$-LC sequence (\code{badTree\_\allowbreak{}cannot\_\allowbreak{}complete\_\allowbreak{}2LC}).
+  \item \emph{Good spanning tree:} Taking the four $5$-edge row paths $(i, 0) - \dots - (i, 5)$ joined by the column-$0$ path $(0,0) - \dots - (3,0)$ forms a spanning tree (\code{goodTree\_\allowbreak{}is\_\allowbreak{}spanning\_\allowbreak{}tree}) from which an explicit $25$-step legal gluing schedule completes all $48/48$ triangles, proving $C_4 * C_6$ is $2$-LC (\code{c4c6\_\allowbreak{}is2LC}).
+\end{itemize}
+\end{proof}
+
+\section{Formal Verification Architecture and Reproducibility}
+
+The companion verification package provides four independent, read-only clean-room verification layers invoked by a single entry script (\code{./verify\_\allowbreak{}all.sh}):
+
+\begin{enumerate}[label=\textbf{Layer \arabic*:},leftmargin=4.8em]
+  \item \textbf{Pure Zero-Mathlib Lean~4.36.0 across Three Independent Proof Kernels (Four Runs).}
+  The library \code{Non2LC3SphereCert} ($10$ standalone modules, $4{,}419$ lines: \code{F3}, \code{TwoLC}, \code{GreedyClosure}, \code{F3Obstruction}, \code{CertChecker}, \code{PachnerPL3Sphere}, \code{SolidTorus}, \code{TreeDependence}, \code{WitnessS27}, \code{WitnessS57}) builds with \texttt{packages = []}, \texttt{autoImplicit = false}, \texttt{warningAsError = true}, zero \texttt{sorry}, zero \texttt{admit}, zero \code{native\_\allowbreak{}decide}, zero \texttt{Float}, and axiom dependencies contained in $\{\text{\code{propext}},\allowbreak\ \text{\code{Classical.choice}},\allowbreak\ \text{\code{Quot.sound}}\}$. All $59$ audited headline theorems (including the padding-leaf regression theorem \code{paddingLeaf\allowbreak{}Counterexample\_\allowbreak{}rejected}) are verified sequentially by: (i)~\code{lake --wfail build}, (ii)~\code{leanchecker --fresh -v}, (iii)~\code{nanoda\_\allowbreak{}bin} ($2{,}854$ declarations checked with zero errors), and (iv)~\code{con-ron --verified} ($2{,}605$ top-level declarations accepted; exact difference $249 = 136\text{ ctors} + 109\text{ recs} + 4\text{ quots}$).
+
+  \item \textbf{Dual Independent Zero-Float Verifiers and Lean-Evaluated Synchronization.}
+  Two independent zero-float verifiers---a standalone C++17 implementation (\code{verify\_\allowbreak{}non2lc\_\allowbreak{}cpp.cpp}, compiled with \code{-O3 -Wall -Wextra -Werror} and also under \code{-O1} Address/\allowbreak{}UBSan with embedded RFC~6234 SHA-256) and a pure Python stdlib implementation (\code{verify\_\allowbreak{}non2lc\_\allowbreak{}python.py}, using strict zero-float, zero-boolean, zero-duplicate-key JSON decoding and safe under \code{python3 -O -B})---independently derive every dual graph from the tetrahedra and verify all four frozen JSON datasets from scratch (including full $\F_3$ Gaussian elimination, direct $S_3$ permutation multiplication around every dual $2$-cell, and Pachner replay to $\partial\Delta^4$ for $S_{27,258}$, $S_{57,576}$, and $C_4 * C_6$). Rather than regex-parsing source text, \code{ExportWitnessData.lean} evaluates and exports the actual elaborated Lean constants across all four Lean data modules, and Python verifies exact synchronization against \code{data/*.json} for every shared data field (witness names, tetrahedra, derived dual edges, lookup trees, orientation bits, $T_{\mathrm{ref}}$ parents/depths---with the unused root parent entry explicitly validated as the canonical sentinel \texttt{[-1,-1]} in JSON and unsigned \texttt{(0,0)} in Lean---signs $s_e$, marked triples, potentials $q$ and $y^{(j)}$, pivots, Pachner moves, solid torus tetrahedra, and $C_4 * C_6$ tetrahedra, dual edges, trees, and completion order, plus triangle-incidence cross-checks on \code{link\_certs}). Lean-only proof witnesses not stored in \code{data/*.json}---namely vertex-link cycle rings and BFS parent pointers inside \code{VertexLinkS2Cert}, and per-step witness vertices and paths in \code{goodScheduleC4C6}---are kernel-checked directly inside Lean~4.
+
+  \item \textbf{Adversarial Tamper, Manifest Security, and Hygiene Suite.}
+  \code{audit/tamper\_\allowbreak{}suite.py} executes an exact suite of $125$ diagnostic-matched controls ($14$ positive, $111$ negative; Python~3.10+, safe under both \texttt{python3} and \code{python3 -O}, failing loudly if any control or toolchain is missing), verifying deterministic rejection of tampered tetrahedra, $2^{32}$ integer-narrowing inputs, malformed short/long JSON rows (crash-free under C++17 ASan/UBSan and Python), noncanonical float/boolean/duplicate-key JSON inputs, corrupted JSON metadata and $C_4 * C_6$ completion schedules, illegal Pachner moves, corrupted edge signs and local potentials, broken linear independence, \code{--skip-lean-sync} false-attestation guards, safe \code{--keep-build-dir} refusal on existing directories, live Lean comment-spoofing synchronization attacks, malformed axiom/NDJSON logs, manifest and directory special-mode tampering, and zero-exemption generic public text/Unicode plus kerning-joined decompressed PDF hygiene scans.
+
+  \item \textbf{Deterministic Manuscript Build.}
+  This manuscript compiles bit-identically across two clean Tectonic runs (\code{--keep-logs}, \code{TZ=UTC}, \code{SOURCE\_\allowbreak{}DATE\_\allowbreak{}EPOCH=\allowbreak{}1798329600}) with zero warnings, zero \texttt{hyperref} PDF-string issues, and zero overfull or underfull boxes across both console outputs and both engine \texttt{.log} files.
+\end{enumerate}
+
+\paragraph{Soundness of the Decidable Simplicial Checkers.}
+Within \code{PachnerPL3Sphere.lean}, propositional soundness theorems are proved for \code{replayPachner\_\allowbreak{}sound} (mapping successful Pachner replay to the inductive \code{PL3SphereCert} relation ending at $\partial\Delta^4$), \code{checkTetTree\_\allowbreak{}sound}, and \code{checkDualEdgesExact\_\allowbreak{}sound}. The remaining simplicial $3$-manifold, orientability, $S^2$ vertex-link, and link-distance predicates (\code{checkSimplicial3ManifoldCert}, \code{checkClosedOrientable3ManifoldDirect}, \code{checkVertexLinkS2}, \code{checkKnotEmptyTriDist222}) are transparent Boolean decision procedures evaluated in the Lean kernel and independently replicated in C++17 and Python. Their faithfulness follows directly from standard finite combinatorial characterizations: (i)~strictly increasing vertex tuples and strictly sorted tetrahedra forbid degenerate or duplicate $3$-simplices, while $2T$ distinct triangles each shared by two tetrahedra account for all $4T$ tetrahedron-face incidences; (ii)~the sign parity check $\operatorname{orient}(w) = \operatorname{orient}(u) \cdot (-1)^{i_u + i_w + 1}$ across opposite vertex indices encodes consistent induced boundary orientations; (iii)~for each vertex link $\lk_S(v)$, requiring every link edge to lie in exactly two link triangles and every link vertex's opposite edges to form a single simple cycle of length $\ge 3$ characterizes a closed triangulated surface without boundary, connectedness of its $1$-skeleton ensures a single component, and $V_{\lk} - E_{\lk} + F_{\lk} = 2$ uniquely identifies $S^2$ by the classification of closed surfaces (in the certified form, requiring every link-triangle tetrahedron index to satisfy $\mathrm{tid} < T$ prevents padding-leaf fabrication---exercised directly by the kernel-checked $9$-vertex, $20$-tetrahedron regression test \code{paddingLeaf\allowbreak{}Counterexample\_\allowbreak{}rejected}---while requiring total link triangles $= 4T$ prevents omitted incidences); (iv)~each $4$-$1$, $3$-$2$, or $2$-$3$ Pachner step verifies both exact closed-star matching and the simplicial non-existence condition $\tau \notin K$, ensuring genuine PL-homeomorphism-preserving bistellar flips; and (v)~for the knot $L = [0,1,2]$, verifying that all three edges of $L$ lie in $K$, that $\{0,1,2\}$ is not a filled triangle of $K$, and that exact BFS in each link $\lk_S(v)$ returns distance $2$ between the two knot neighbors $v^-, v^+$ certifies both emptiness of the $3$-cycle and exact link distances $(2,2,2)$ (distance $2$ holds precisely when $v^-, v^+$ are distinct, non-adjacent in $\lk_S(v)$, and share a common link neighbor).
+
+\paragraph{Explicit Scope Boundary.}
+The finite-certificate $\F_3$ obstruction theorem (\code{not\_\allowbreak{}is2LC\_\allowbreak{}of\_\allowbreak{}f3\_\allowbreak{}certificate}), both explicit non-$2$-LC witnesses $S_{27,258}$ and $S_{57,576}$ on their tetrahedra-derived dual complexes (\code{s27\_\allowbreak{}not\_\allowbreak{}is2LC}, \code{s57\_\allowbreak{}not\_\allowbreak{}is2LC}) together with their Pachner reductions to $\partial\Delta^4$, the combinatorial counts, boundary fullness, core $S^2$ links, and link distances $(2,2,2)$ of the $12$-vertex solid torus (\code{solidTorus\_\allowbreak{}verified}), and fixed-tree greedy confluence, reachability, and exact completion equivalence together with the $C_4 * C_6$ tree-dependence separation and Pachner $3$-sphere reduction (Theorem~\ref{thm:tree}) are formally checked in Lean~4.36.0. As detailed in the preceding paragraph, propositional soundness theorems are proved for \code{replayPachner\_\allowbreak{}sound}, \code{checkTetTree\_\allowbreak{}sound}, and \code{checkDualEdgesExact\_\allowbreak{}sound}, while the remaining manifold, orientability, $S^2$ link, and link-distance predicates are kernel-evaluated Boolean procedures. The topological meridional-rank bound (Theorem~\ref{thm:meridional}), the general Euler-formula bridge from arbitrary triangulated $3$-spheres to finite $\F_3$ certificates (Section~\ref{sec:f3-proof}), the PL homeomorphism $N \cong S^1 \times D^2$, and the PL collar interpolation and knot-exterior gluing step completing Theorem~\ref{thm:infinite} are proved analytically in this manuscript rather than formalized in Lean. Determining the exact minimum number of vertices or tetrahedra of a non-$2$-LC triangulated $3$-sphere (currently bounded above by $27$ vertices and $258$ tetrahedra) remains open.
+
+\paragraph{Acknowledgments and AI Disclosure.}
+Anders Houlberg is the sole human author and takes full responsibility for all mathematical claims, proofs, code, and artifacts in this work. Frontier AI systems from Google, OpenAI, and Anthropic assisted with exploratory search, proof-strategy auditing, Lean~4 formalization, verifier implementation, and manuscript drafting under human direction and machine-checked verification.
+
+\begin{thebibliography}{13}\raggedright
+
+\bibitem{Benedetti2017}
+B.~Benedetti,
+\emph{Mogami manifolds, nuclei, and 3D simplicial gravity},
+Nucl.\ Phys.\ B \textbf{919} (2017), 541--559;
+\href{https://arxiv.org/abs/1608.02140}{\texttt{arXiv:1608.02140}}.
+
+\bibitem{BenedettiLutz2013}
+B.~Benedetti and F.~H.~Lutz,
+\emph{Knots in collapsible and non-collapsible balls},
+Electron.\ J.\ Combin.\ \textbf{20} (2013), no.~3, Paper~P31, 29~pp.;
+\href{https://arxiv.org/abs/1303.2070}{\texttt{arXiv:1303.2070}}.
+
+\bibitem{BenedettiMenara2026}
+B.~Benedetti and G.~Menara,
+\emph{Constructible unshellable spheres},
+preprint (November 2026; v2 December 2026);
+\href{https://arxiv.org/abs/2611.39748}{\texttt{arXiv:2611.39748}}.
+
+\bibitem{BenedettiPavelka2024}
+B.~Benedetti and M.~Pavelka,
+\emph{2-LC triangulated manifolds are exponentially many},
+Ann.\ Inst.\ Henri Poincar\'e D \textbf{11} (2024), no.~2, 363--382;
+\href{https://arxiv.org/abs/2106.12136}{\texttt{arXiv:2106.12136}}.
+
+\bibitem{BenedettiZiegler2011}
+B.~Benedetti and G.~M.~Ziegler,
+\emph{On locally constructible spheres and balls},
+Acta Math.\ \textbf{206} (2011), no.~2, 205--243;
+\href{https://arxiv.org/abs/0902.0436}{\texttt{arXiv:0902.0436}}.
+
+\bibitem{DurhuusJonsson1995}
+B.~Durhuus and T.~J\'onsson,
+\emph{Remarks on the entropy of 3-manifolds},
+Nucl.\ Phys.\ B \textbf{445} (1995), no.~1, 182--192;
+\href{https://arxiv.org/abs/hep-th/9410110}{\texttt{arXiv:hep-th/9410110}}.
+
+\bibitem{DurhuusPavelka2026}
+B.~Durhuus and M.~Pavelka,
+\emph{Counting Triangulated 3-Spheres, Nuclei, and Polyhedra},
+preprint (November 2026);
+\href{https://arxiv.org/abs/2611.16518}{\texttt{arXiv:2611.16518}}.
+
+\bibitem{Georgakopoulos2024}
+A.~Georgakopoulos, J.~Haslegrave, and J.~Larsson Danielsson,
+\emph{Random triangulations of the $d$-sphere with minimum volume},
+Random Structures \& Algorithms \textbf{69} (2026), no.~4,
+\href{https://doi.org/10.1002/rsa.70090}{\texttt{doi:10.1002/rsa.70090}};
+\href{https://arxiv.org/abs/2409.00235}{\texttt{arXiv:2409.00235}}.
+
+\bibitem{Lickorish1991}
+W.~B.~R.~Lickorish,
+\emph{Unshellable triangulations of spheres},
+European J.\ Combin.\ \textbf{12} (1991), no.~6, 527--530.
+
+\bibitem{Mogami1995}
+T.~Mogami,
+\emph{On the Entropy Bound of Three-Dimensional Simplicial Gravity},
+Prog.\ Theor.\ Phys.\ \textbf{94} (1995), no.~1, 157--161.
+
+\bibitem{NewmanPavelka2025}
+A.~Newman and M.~Pavelka,
+\emph{A conditional lower bound for the Tur\'an number of spheres},
+Combin.\ Probab.\ Comput.\ \textbf{34} (2025), no.~6, 848--856;
+\href{https://arxiv.org/abs/2403.05364}{\texttt{arXiv:2403.05364}}.
+
+\bibitem{Przytycki1998}
+J.~H.~Przytycki,
+\emph{3-coloring and other elementary invariants of knots},
+in \emph{Knot Theory}, Banach Center Publ.\ \textbf{42} (1998), 275--295;
+\href{https://arxiv.org/abs/math/0608172}{\texttt{arXiv:math/0608172}}.
+
+\bibitem{RourkeSanderson1972}
+C.~P.~Rourke and B.~J.~Sanderson,
+\emph{Introduction to Piecewise-Linear Topology},
+Springer-Verlag, Berlin--Heidelberg (1972; Springer Study Edition, 1982).
+
+\end{thebibliography}
+
+\end{document}

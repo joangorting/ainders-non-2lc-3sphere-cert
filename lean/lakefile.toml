@@ -1,0 +1,10 @@
+name = "Non2LC3SphereCert"
+version = "1.0.0"
+defaultTargets = ["Non2LC3SphereCert"]
+
+[leanOptions]
+autoImplicit = false
+warningAsError = true
+
+[[lean_lib]]
+name = "Non2LC3SphereCert"

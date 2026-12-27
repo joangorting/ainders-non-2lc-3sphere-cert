@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this software, formal proofs, or certified triangulations, please cite it as below."
+title: "Explicit Machine-Checked Non-2-LC Triangulated 3-Spheres via Meridional-Rank and Combinatorial F_3 Link-Distance Obstructions"
+type: software
+version: "1.0.0"
+date-released: "2026-12-27"
+license: MIT
+authors:
+  - family-names: Houlberg
+    given-names: Anders
+    email: anders@ainders.dk
+    orcid: "https://orcid.org/0009-0001-5943-3957"
+    affiliation: "Ainders Math Lab, Copenhagen, Denmark"
+keywords:
+  - "2-LC triangulations"
+  - "Mogami triangulations"
+  - "triangulated 3-spheres"
+  - "meridional rank"
+  - "Fox 3-coloring"
+  - "Pachner moves"
+  - "Lean 4"
+  - "formal verification"
